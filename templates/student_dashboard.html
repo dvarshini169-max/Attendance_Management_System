@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="description" content="View your subject-wise and date-wise student attendance.">
+    <title>Student Attendance Dashboard | Attendly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app-page student-dashboard">
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <aside class="sidebar">
+        <a class="brand app-brand" href="#dashboard">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span>Attendly</span>
+        </a>
+        <nav aria-label="Student navigation">
+            <a class="nav-link active" href="#dashboard"><span>▦</span> Dashboard</a>
+            <a class="nav-link" href="#attendance-history"><span>✓</span> My Attendance</a>
+            <a class="nav-link" href="#subject-details"><span>▤</span> Subject Details</a>
+        </nav>
+        <a class="nav-link logout" href="{{ url_for('logout') }}"><span>↪</span> Logout</a>
+    </aside>
+
+    <main class="workspace" id="dashboard">
+        <header class="topbar student-topbar">
+            <div>
+                <p class="date-label">{{ today }}</p>
+                <h1>Student Attendance Management System</h1>
+                <p class="dashboard-subtitle">A clear view of your attendance and subject progress.</p>
+            </div>
+            <div class="avatar" aria-label="Student initials">{{ student_profile.name[:1] }}</div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert app-alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="student-profile-card" aria-label="Student details">
+            <div class="profile-avatar">{{ student_profile.name[:1] }}</div>
+            <div class="profile-copy">
+                <p class="eyebrow">STUDENT PROFILE</p>
+                <h2>{{ student_profile.name }}</h2>
+                <p>{{ student_profile.email }} <span>·</span> Student ID #{{ student_profile.id }}</p>
+            </div>
+            <span class="online-badge"><span></span> Enrolled student</span>
+        </section>
+
+        <section class="stats-grid student-stats" aria-label="Attendance summary">
+            <article class="stat-card">
+                <span class="stat-icon blue">%</span>
+                <div><p>Overall attendance</p><strong>{% if attendance_rate is not none %}{{ attendance_rate }}%{% else %}—{% endif %}</strong></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon blue">▤</span>
+                <div><p>Total subjects</p><strong>{{ subject_stats|length }}</strong></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon green">✓</span>
+                <div><p>Present classes</p><strong>{{ stats.present }}</strong></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon red">×</span>
+                <div><p>Absent classes</p><strong>{{ stats.absent }}</strong></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon amber">◷</span>
+                <div><p>Late records</p><strong>{{ stats.late }}</strong></div>
+            </article>
+        </section>
+
+        <section class="panel self-attendance-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">DAILY CHECK-IN</p><h2>Mark my attendance</h2></div>
+            </div>
+            <form method="post" action="{{ url_for('mark_attendance') }}" class="attendance-form self-attendance-form">
+                <div>
+                    <label for="self-attendance-date">Date</label>
+                    <input id="self-attendance-date" name="attendance_date" type="date" value="{{ today }}" required>
+                </div>
+                <div>
+                    <label for="self-attendance-subject">Subject</label>
+                    <select id="self-attendance-subject" name="subject" required>
+                        <option value="" disabled selected>Select a subject</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject }}">{{ subject }} — {{ subject_details[subject] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="self-attendance-time">Class time</label>
+                    <input id="self-attendance-time" name="attendance_time" type="time" value="09:00" required>
+                </div>
+                <div>
+                    <label>Attendance status</label>
+                    <div class="status-options student-status-options">
+                        <label><input type="radio" name="status" value="Present" required><span class="present">Present</span></label>
+                        <label><input type="radio" name="status" value="Absent"><span class="absent">Absent</span></label>
+                    </div>
+                </div>
+                <button class="primary-button" type="submit">Save my attendance</button>
+                <p class="self-attendance-note">One entry is allowed per subject and date. Contact your instructor if a correction is needed.</p>
+            </form>
+        </section>
+
+        <section class="subject-overview" id="subject-details">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">SUBJECT DETAILS</p>
+                    <h2>Attendance by subject</h2>
+                </div>
+                <span>Present classes ÷ recorded classes</span>
+            </div>
+            <div class="subject-grid dashboard-subject-grid">
+                {% for summary in subject_stats %}
+                <article class="subject-card dashboard-subject-card">
+                    <div class="subject-card-heading">
+                        <div>
+                            <span class="subject-code">{{ summary.subject }}</span>
+                            <h3>{{ summary.description }}</h3>
+                        </div>
+                        <strong>{% if summary.rate is not none %}{{ summary.rate }}%{% else %}—{% endif %}</strong>
+                    </div>
+                    <div class="progress-track" role="progressbar"
+                         aria-label="{{ summary.subject }} attendance percentage"
+                         aria-valuemin="0" aria-valuemax="100"
+                         aria-valuenow="{{ summary.rate if summary.rate is not none else 0 }}">
+                        <span style="width: {{ summary.rate if summary.rate is not none else 0 }}%"></span>
+                    </div>
+                    <p>
+                        {% if summary.total %}
+                            {{ summary.present }} present · {{ summary.absent }} absent{% if summary.late %} · {{ summary.late }} late{% endif %}
+                        {% else %}
+                            No attendance records yet
+                        {% endif %}
+                    </p>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="chart-grid" aria-label="Attendance charts">
+            <article class="panel chart-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">SUBJECT COMPARISON</p><h2>Attendance percentages</h2></div>
+                </div>
+                <div class="chart-container"><canvas id="subject-attendance-chart" aria-label="Bar chart comparing subject attendance"></canvas></div>
+            </article>
+            <article class="panel chart-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">CLASS SUMMARY</p><h2>Present vs not present</h2></div>
+                </div>
+                <div class="chart-container chart-container-small"><canvas id="attendance-split-chart" aria-label="Doughnut chart of present and absent attendance"></canvas></div>
+                <p class="chart-caption">Not present includes absent and legacy late records.</p>
+            </article>
+            <article class="panel chart-panel chart-panel-wide">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">DAILY OVERVIEW</p><h2>Date-wise attendance</h2></div>
+                    <span class="record-count">{{ stats.total }} filtered classes</span>
+                </div>
+                <div class="chart-container"><canvas id="daily-attendance-chart" aria-label="Line chart showing attendance by date"></canvas></div>
+            </article>
+        </section>
+
+        <section class="panel attendance-history-panel" id="attendance-history">
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">ATTENDANCE RECORDS</p>
+                    <h2>{% if view_mode == 'subject' %}Subject-wise attendance{% else %}Daily attendance{% endif %}</h2>
+                </div>
+                <span class="record-count">{{ records|length }} records</span>
+            </div>
+            <form method="get" action="{{ url_for('dashboard') }}" class="attendance-search dashboard-filters">
+                <input type="hidden" id="attendance-view" name="view" value="{{ view_mode }}">
+                <div class="search-field">
+                    <label for="filter-subject">Subject</label>
+                    <select id="filter-subject" name="subject">
+                        <option value="">All subjects</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject }}" {% if selected_subject == subject %}selected{% endif %}>{{ subject }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="search-field">
+                    <label for="filter-date">Date</label>
+                    <input id="filter-date" name="attendance_date" type="date" value="{{ selected_date }}">
+                </div>
+                <div class="search-field">
+                    <label for="filter-month">Month</label>
+                    <input id="filter-month" name="month" type="month" value="{{ selected_month }}">
+                </div>
+                <div class="search-field">
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status" name="status">
+                        <option value="">All statuses</option>
+                        {% for status in ['Present', 'Absent', 'Late'] %}
+                        <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="search-button view-button {% if view_mode == 'daily' %}selected{% endif %}"
+                        type="submit" data-view="daily">View daily</button>
+                <button class="search-button view-button {% if view_mode == 'subject' %}selected{% endif %}"
+                        type="submit" data-view="subject">View subject-wise</button>
+                <a class="clear-search" href="{{ url_for('dashboard') }}">Clear filters</a>
+            </form>
+
+            <div class="table-wrap">
+                <table class="student-attendance-table">
+                    <thead>
+                        <tr><th>Student</th><th>Subject</th><th>Attendance</th><th>Date</th><th>Day</th><th>Class time</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for record in records %}
+                        <tr>
+                            <td class="rate-student-name">{{ student_profile.name }}</td>
+                            <td><span class="table-subject-code">{{ record.subject }}</span><span class="table-subject-name">{{ subject_details[record.subject] }}</span></td>
+                            <td>{% if record.subject_rate is not none %}{{ record.subject_rate }}%{% else %}—{% endif %}</td>
+                            <td>{{ record.display_date }}</td>
+                            <td>{{ record.day_name }}</td>
+                            <td>{{ record.attendance_time or '—' }}</td>
+                            <td><span class="status {{ record.status|lower }}">{{ record.status }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="empty">No attendance records match these filters.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script id="attendance-chart-data" type="application/json">{{ chart_data|tojson }}</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

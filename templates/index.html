@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Attendance Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header>
+        <h1>Online Attendance Management System</h1>
+        <p>Manage Student Attendance Easily</p>
+    </header>
+
+    <main class="container">
+        <h2>Welcome!</h2>
+        <p>Manage your daily attendance records in one place.</p>
+
+        <div class="buttons">
+            <button onclick="alert('Admin Login')">Admin Login</button>
+            <button onclick="alert('Student Login')">Student Login</button>
+        </div>
+    </main>
+
+    <footer>
+        <p>Online Attendance Management System</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

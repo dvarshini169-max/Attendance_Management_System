@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="description" content="Create a student account to view attendance online.">
+    <title>Create student account | Attendly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="brand-panel">
+            <a class="brand" href="{{ url_for('login') }}">
+                <span class="brand-mark"><span></span><span></span><span></span></span>
+                <span>Attendly</span>
+            </a>
+            <div class="brand-copy">
+                <p class="eyebrow">STUDENT ATTENDANCE PORTAL</p>
+                <h1>Your classes.<br>Your progress.</h1>
+                <p>Create a student account to see attendance records and track progress across your engineering subjects.</p>
+                <div class="brand-metrics" aria-label="Subjects">
+                    <div><strong>CNS · BDT</strong><span>Core subjects</span></div>
+                    <div><strong>CCT · DM</strong><span>Class tracking</span></div>
+                </div>
+            </div>
+            <p class="brand-footer">A clearer view of every school day</p>
+        </section>
+
+        <section class="login-panel">
+            <div class="login-card">
+                <p class="eyebrow">JOIN ATTENDLY</p>
+                <h2>Create your student account</h2>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endwith %}
+                <form method="post" action="{{ url_for('register') }}">
+                    <label for="name">Full name</label>
+                    <input id="name" name="name" type="text" value="{{ name }}" placeholder="Your name" autocomplete="name" required>
+
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" value="{{ email }}" placeholder="you@example.com" autocomplete="email" required>
+
+                    <label for="password">Password <span class="field-hint">(at least 8 characters)</span></label>
+                    <div class="password-field">
+                        <input id="password" name="password" type="password" placeholder="Create a password" minlength="8" autocomplete="new-password" required>
+                        <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+                    </div>
+
+                    <label for="confirm-password">Confirm password</label>
+                    <input id="confirm-password" name="confirm_password" type="password" placeholder="Enter your password again" minlength="8" autocomplete="new-password" required>
+
+                    <button class="primary-button" type="submit">Create account <span>→</span></button>
+                </form>
+                <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

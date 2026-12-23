@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="description" content="Sign in to view and manage student attendance online.">
+    <title>Student Attendance Portal | Attendly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="brand-panel">
+            <a class="brand" href="{{ url_for('login') }}">
+                <span class="brand-mark"><span></span><span></span><span></span></span>
+                <span>Attendly</span>
+            </a>
+            <div class="brand-copy">
+                <p class="eyebrow">STUDENT ATTENDANCE PORTAL</p>
+                <h1>Show up.<br>Stay on track.</h1>
+                <p>View student attendance online, follow daily presence, and keep every class record in one place.</p>
+                <div class="brand-metrics" aria-label="Platform highlights">
+                    <div><strong>Daily</strong><span>Class tracking</span></div>
+                    <div><strong>Online</strong><span>Attendance records</span></div>
+                </div>
+            </div>
+            <p class="brand-footer">A clearer view of every school day</p>
+        </section>
+
+        <section class="login-panel">
+            <div class="login-card">
+                <p class="eyebrow">WELCOME TO ATTENDLY</p>
+                <h2>Sign in to your attendance portal</h2>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endwith %}
+                <form method="post" action="{{ url_for('login') }}" id="login-form">
+                    <fieldset class="role-picker">
+                        <legend>Choose your account type</legend>
+                        <label><input type="radio" name="role" value="admin" required><span>Admin</span></label>
+                        <label><input type="radio" name="role" value="teacher"><span>Teacher</span></label>
+                        <label><input type="radio" name="role" value="student"><span>Student</span></label>
+                    </fieldset>
+
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" placeholder="name@company.com" required>
+
+                    <label for="password">Password</label>
+                    <div class="password-field">
+                        <input id="password" name="password" type="password" placeholder="Enter your password" required>
+                        <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+                    </div>
+
+                    <button class="primary-button" type="submit">Sign in <span>→</span></button>
+                </form>
+                <p class="auth-switch">New student? <a href="{{ url_for('register') }}">Create an account</a></p>
+                <aside class="demo-guide" aria-label="Demo account instructions">
+                    <p class="demo-guide-title">Attendance accounts</p>
+                    <p><strong>Student:</strong> register a student account or ask your administrator to add one. Your dashboard only shows records entered for your account.</p>
+                    <p><strong>Faculty:</strong> choose Teacher and sign in with <code>teacher@attendance.com</code> / <code>teacher123</code>. Search for a student, then filter by date, subject, and status.</p>
+                    <p class="demo-admin">Admin demo: <code>admin@attendance.com</code> / <code>admin123</code></p>
+                </aside>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

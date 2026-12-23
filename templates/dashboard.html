@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f766e">
+    <title>{% if page == 'student' %}My Attendance{% else %}Dashboard{% endif %} | Attendly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app-page">
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <aside class="sidebar">
+        <a class="brand app-brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span>Attendly</span>
+        </a>
+        <nav>
+            <a class="nav-link active" href="{{ url_for('dashboard') }}"><span>▦</span> Overview</a>
+            {% if current_user.role == 'student' %}
+            <a class="nav-link" href="#attendance-history"><span>✓</span> My attendance</a>
+            {% endif %}
+            {% if current_user.role in ['admin', 'teacher'] %}
+            <a class="nav-link" href="#attendance"><span>✓</span> Attendance</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+            <a class="nav-link" href="#students"><span>♙</span> Students</a>
+            {% endif %}
+        </nav>
+        <a class="nav-link logout" href="{{ url_for('logout') }}"><span>↪</span> Sign out</a>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar">
+            <div>
+                <p class="date-label">{{ today }}</p>
+                <h1><span id="greeting">Good day</span>, {{ current_user.name.split()[0] }}</h1>
+            </div>
+            <div class="avatar">{{ current_user.name[:1] }}</div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert app-alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% if page == 'student' %}
+            <section class="student-welcome">
+                <div>
+                    <p class="eyebrow">STUDENT OVERVIEW</p>
+                    <h2>Your attendance, at a glance</h2>
+                    <p>Review attendance by subject, check arrival times, and see which class dates you missed.</p>
+                </div>
+                <span class="online-badge"><span></span> Online records</span>
+            </section>
+            <section class="stats-grid student-stats">
+                <article class="stat-card"><span class="stat-icon blue">%</span><div><p>Attendance rate</p><strong>{% if stats.total %}{{ attendance_rate }}%{% else %}—{% endif %}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon green">✓</span><div><p>Classes present</p><strong>{{ stats.present or 0 }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon red">×</span><div><p>Classes absent</p><strong>{{ stats.absent or 0 }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon amber">◷</span><div><p>Classes late</p><strong>{{ stats.late or 0 }}</strong></div></article>
+            </section>
+
+            <section class="attendance-progress" aria-label="Attendance progress">
+                <div class="progress-heading">
+                    <div>
+                        <p class="eyebrow">YOUR PROGRESS</p>
+                        <h2>Attendance consistency</h2>
+                        <p>Present and late records count as attended.</p>
+                    </div>
+                    <strong>{{ attendance_rate }}%</strong>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="Attendance rate"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ attendance_rate }}">
+                    <span style="width: {{ attendance_rate }}%"></span>
+                </div>
+                <p class="progress-caption">{{ (stats.present or 0) + (stats.late or 0) }} attended out of {{ stats.total or 0 }} recorded classes</p>
+            </section>
+
+            <section class="subject-overview">
+                <div class="section-title">
+                    <div><p class="eyebrow">STUDENT ATTENDANCE</p><h2>{{ current_user.name }} by subject</h2></div>
+                    <span>Present + late ÷ total classes</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="rate-matrix-table student-subject-matrix">
+                        <thead><tr><th>Student</th>{% for subject in subjects %}<th>{{ subject }}</th>{% endfor %}</tr></thead>
+                        <tbody><tr>
+                            <td class="rate-student-name">{{ current_user.name }}</td>
+                            {% for subject in subjects %}
+                                {% set summary = subject_summary.get(subject) %}
+                                <td>
+                                    {% if summary %}
+                                    <div class="matrix-rate">
+                                        <strong>{{ summary.rate }}%</strong>
+                                        <div class="matrix-track" role="progressbar"
+                                             aria-label="{{ current_user.name }} {{ subject }} attendance rate"
+                                             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ summary.rate }}">
+                                            <span style="width: {{ summary.rate }}%"></span>
+                                        </div>
+                                    </div>
+                                    <span class="matrix-counts">{{ summary.present }} present · {{ summary.late }} late · {{ summary.absent }} absent</span>
+                                    {% else %}<span class="no-rate">No records</span>{% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" id="attendance-history">
+                <div class="panel-heading"><div><p class="eyebrow">MY CLASS RECORD</p><h2>Attendance history</h2></div><span class="record-count">{{ records|length }} matches</span></div>
+                <form method="get" action="{{ url_for('dashboard') }}" class="attendance-search">
+                    <div class="search-field">
+                        <label for="student-search-date">Attendance date</label>
+                        <input id="student-search-date" name="search_date" type="date" value="{{ search_date }}">
+                    </div>
+                    <div class="search-field">
+                        <label for="student-search-status">Status</label>
+                        <select id="student-search-status" name="search_status">
+                            <option value="">All statuses</option>
+                            {% for status in ['Present', 'Absent', 'Late'] %}
+                            <option value="{{ status }}" {% if search_status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="search-field">
+                        <label for="student-search-subject">Subject</label>
+                        <select id="student-search-subject" name="search_subject">
+                            <option value="">All subjects</option>
+                            {% for subject in subject_filters %}
+                            <option value="{{ subject }}" {% if search_subject == subject %}selected{% endif %}>{{ subject }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="search-button" type="submit">Search</button>
+                    <a class="clear-search" href="{{ url_for('dashboard') }}">Clear</a>
+                </form>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Subject</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+                        <tbody>
+                        {% for record in records %}
+                            <tr><td>{{ record.subject }}</td><td>{{ record.attendance_date }}</td><td>{{ record.attendance_time or '—' }}</td><td><span class="status {{ record.status|lower }}">{{ record.status }}</span></td></tr>
+                        {% else %}
+                            <tr><td colspan="4" class="empty">No attendance records match these filters.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% else %}
+            <section class="stats-grid">
+                <article class="stat-card"><span class="stat-icon blue">♙</span><div><p>Total students</p><strong>{{ total_students }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon green">✓</span><div><p>Classes present today</p><strong>{{ today_counts.Present }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon red">×</span><div><p>Classes absent today</p><strong>{{ today_counts.Absent }}</strong></div></article>
+                <article class="stat-card"><span class="stat-icon amber">◷</span><div><p>Classes late today</p><strong>{{ today_counts.Late }}</strong></div></article>
+            </section>
+
+            <div class="dashboard-grid">
+                <section class="panel" id="attendance">
+                    <div class="panel-heading"><div><p class="eyebrow">DAILY RECORD</p><h2>Mark attendance</h2></div></div>
+                    <form method="post" action="{{ url_for('mark_attendance') }}" class="attendance-form">
+                        <label for="attendance-date">Date</label>
+                        <input id="attendance-date" name="attendance_date" type="date" value="{{ selected_date }}" required>
+                        <label for="student">Student</label>
+                        <select id="student" name="student_id" required>
+                            <option value="" disabled selected>Select a student</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">{{ student.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <label for="attendance-subject">Subject</label>
+                        <select id="attendance-subject" name="subject" required>
+                            <option value="" disabled selected>Select a subject</option>
+                            {% for subject in subjects %}
+                            <option value="{{ subject }}">{{ subject }} — {{ subject_details[subject] }}</option>
+                            {% endfor %}
+                        </select>
+                        <label for="attendance-time">Class / arrival time</label>
+                        <input id="attendance-time" name="attendance_time" type="time" value="09:00" required>
+                        <label>Status</label>
+                        <div class="status-options">
+                            <label><input type="radio" name="status" value="Present" required><span class="present">Present</span></label>
+                            <label><input type="radio" name="status" value="Absent"><span class="absent">Absent</span></label>
+                            <label><input type="radio" name="status" value="Late"><span class="late">Late</span></label>
+                        </div>
+                        <button class="primary-button" type="submit">Save attendance</button>
+                    </form>
+                </section>
+
+                {% if current_user.role == 'admin' %}
+                <section class="panel" id="students">
+                    <div class="panel-heading"><div><p class="eyebrow">MANAGE</p><h2>Add student</h2></div></div>
+                    <form method="post" action="{{ url_for('add_student') }}" class="attendance-form">
+                        <label for="student-name">Full name</label>
+                        <input id="student-name" name="name" type="text" placeholder="Student name" required>
+                        <label for="student-email">Email</label>
+                        <input id="student-email" name="email" type="email" placeholder="student@example.com" required>
+                        <label for="student-password">Password</label>
+                        <input id="student-password" name="password" type="text" placeholder="Initial password" required>
+                        <button class="secondary-button" type="submit">Add student</button>
+                    </form>
+                </section>
+                {% endif %}
+            </div>
+
+            <section class="panel">
+                <div class="panel-heading"><div><p class="eyebrow">ATTENDANCE LOOKUP</p><h2>Search student records</h2></div><span class="record-count">{{ records|length }} matches</span></div>
+                <form method="get" action="{{ url_for('dashboard') }}" class="attendance-search">
+                    <div class="search-field">
+                        <label for="faculty-search-name">Student name</label>
+                        <input id="faculty-search-name" name="student_search" type="search" value="{{ student_search }}" placeholder="Enter student name">
+                    </div>
+                    <div class="search-field">
+                        <label for="faculty-search-date">Attendance date</label>
+                        <input id="faculty-search-date" name="search_date" type="date" value="{{ search_date }}">
+                    </div>
+                    <div class="search-field">
+                        <label for="faculty-search-status">Status</label>
+                        <select id="faculty-search-status" name="search_status">
+                            <option value="">All statuses</option>
+                            {% for status in ['Present', 'Absent', 'Late'] %}
+                            <option value="{{ status }}" {% if search_status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="search-field">
+                        <label for="faculty-search-subject">Subject</label>
+                        <select id="faculty-search-subject" name="search_subject">
+                            <option value="">All subjects</option>
+                            {% for subject in subject_filters %}
+                            <option value="{{ subject }}" {% if search_subject == subject %}selected{% endif %}>{{ subject }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="search-button" type="submit">Search records</button>
+                    <a class="clear-search" href="{{ url_for('dashboard') }}">Clear</a>
+                </form>
+                <p class="table-note">Attendance percentages are calculated as Present classes divided by total recorded classes. Date and status filters apply to the detailed records below.</p>
+                <section class="rate-matrix" aria-label="Attendance percentage by student and subject">
+                    <div class="rate-matrix-heading">
+                        <div><p class="eyebrow">STUDENT COMPARISON</p><h3>Attendance by student and subject</h3></div>
+                        <span>Horizontal percentage bars</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="rate-matrix-table">
+                            <thead><tr><th>Student</th>{% for subject in subjects %}<th>{{ subject }}</th>{% endfor %}</tr></thead>
+                            <tbody>
+                            {% for student_rate in student_attendance %}
+                                <tr>
+                                    <td class="rate-student-name">{{ student_rate.name }}</td>
+                                    {% for subject in subjects %}
+                                        {% set rate = student_rate.rates[subject] %}
+                                        <td>
+                                            {% if rate is not none %}
+                                            <div class="matrix-rate">
+                                                <strong>{{ rate }}%</strong>
+                                                <div class="matrix-track" role="progressbar"
+                                                     aria-label="{{ student_rate.name }} {{ subject }} attendance rate"
+                                                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ rate }}">
+                                                    <span style="width: {{ rate }}%"></span>
+                                                </div>
+                                            </div>
+                                            {% else %}<span class="no-rate">—</span>{% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="5" class="empty">No students match this name.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Student</th><th>Subject</th><th>Subject rate</th><th>Date</th><th>Day</th><th>Class / arrival time</th><th>Status</th></tr></thead>
+                        <tbody>
+                        {% for record in records %}
+                            <tr><td>{{ record.student_name }}</td><td>{{ record.subject }}</td><td>{{ record.subject_rate }}%</td><td>{{ record.display_date }}</td><td>{{ record.day_name }}</td><td>{{ record.attendance_time or '—' }}</td><td><span class="status {{ record.status|lower }}">{{ record.status }}</span></td></tr>
+                        {% else %}
+                            <tr><td colspan="7" class="empty">No attendance records match these filters.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+    </main>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
